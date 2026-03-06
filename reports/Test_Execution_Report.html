@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Stripe API &ndash; Test Execution Report</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+    color: #222;
+    background: #eef1f6;
+  }
+
+  /* ── Header ── */
+  .topbar {
+    background: linear-gradient(135deg, #1F4E79 0%, #2E74B5 100%);
+    color: white;
+    padding: 22px 40px 18px;
+  }
+  .topbar h1 { font-size: 24px; font-weight: 800; letter-spacing: .5px; }
+  .topbar .subtitle { font-size: 14px; color: #aecfe8; margin-top: 4px; }
+  .topbar .meta { font-size: 11px; color: #7fb3d5; margin-top: 6px; }
+
+  /* ── Nav ── */
+  nav {
+    background: #17406b;
+    padding: 0 40px;
+    display: flex;
+    gap: 2px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  }
+  nav a {
+    color: #9fc8e6;
+    text-decoration: none;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+    transition: .15s;
+  }
+  nav a:hover { color: #fff; border-bottom-color: #4da6e0; }
+
+  /* ── Page wrapper ── */
+  .page { max-width: 1300px; margin: 28px auto; padding: 0 24px; }
+
+  /* ── Cards ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 900px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+  .card {
+    background: white;
+    border-radius: 10px;
+    padding: 18px 16px;
+    text-align: center;
+    box-shadow: 0 1px 5px rgba(0,0,0,.07);
+    border-top: 4px solid #e0e0e0;
+  }
+  .card.blue   { border-top-color: #1F4E79; }
+  .card.green  { border-top-color: #1E7E34; }
+  .card.red    { border-top-color: #C0392B; }
+  .card.gray   { border-top-color: #888; }
+  .card .val   { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .card.blue  .val { color: #1F4E79; }
+  .card.green .val { color: #1E7E34; }
+  .card.red   .val { color: #C0392B; }
+  .card.gray  .val { color: #555; }
+  .card .lbl  { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: .6px; margin-top: 5px; }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    background: white;
+    border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 5px rgba(0,0,0,.07);
+    margin-bottom: 20px;
+  }
+  .progress-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .progress-row span { font-size: 12px; color: #666; }
+  .progress-row strong { font-size: 15px; color: #1F4E79; }
+  .bar-track { background: #e8e8e8; border-radius: 20px; height: 12px; overflow: hidden; }
+  .bar-fill  {
+    height: 100%; border-radius: 20px;
+    background: linear-gradient(90deg, #1E7E34, #27ae60);
+  }
+
+  /* ── Section boxes ── */
+  .section {
+    background: white;
+    border-radius: 10px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 5px rgba(0,0,0,.07);
+    margin-bottom: 20px;
+  }
+  .section > h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1F4E79;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e5edf6;
+    margin-bottom: 18px;
+  }
+  .subsection { margin-top: 24px; }
+  .subsection:first-child { margin-top: 0; }
+  .subsection h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2E74B5;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eef2f8;
+    margin-bottom: 12px;
+  }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { background: #1F4E79; }
+  thead th {
+    color: white;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .3px;
+  }
+  tbody tr { border-bottom: 1px solid #f2f2f2; transition: background .1s; }
+  tbody tr:hover { background: #f4f8ff !important; }
+  tbody td { padding: 8px 12px; vertical-align: middle; }
+  tr.shaded { background: #f8f9fb; }
+  tr.totals-row { background: #1F4E79 !important; font-weight: 700; }
+  tr.totals-row td { color: white !important; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+  }
+  .badge-pass { background: #d5f0dc; color: #1E7E34; }
+  .badge-fail { background: #fadbd8; color: #C0392B; }
+  .badge-skip { background: #fef9e7; color: #d4870a; }
+
+  /* ── Misc ── */
+  .param      { font-weight: 600; color: #1F4E79; width: 220px; }
+  .cls-col    { color: #555; font-size: 11px; }
+  .text-center { text-align: center; }
+  .text-muted { color: #888; }
+  .text-green { color: #1E7E34; font-weight: 600; }
+  .text-red   { color: #C0392B; font-weight: 600; }
+  .obs-pass   { color: #1E7E34; font-weight: 700; margin-bottom: 14px; font-size: 13px; }
+  .obs-fail   { color: #C0392B; font-weight: 700; margin-bottom: 14px; font-size: 13px; }
+  ul.obs      { margin: 0 0 12px 20px; }
+  ul.obs li   { margin-bottom: 6px; line-height: 1.55; }
+  code        { background: #f0f4f8; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+  .tc-id      { font-family: monospace; font-size: 11px; font-weight: 700; color: #1F4E79; white-space: nowrap; }
+  .notes-col  { font-size: 11px; color: #666; }
+  .obs-title  { font-weight: 700; margin-bottom: 8px; }
+
+  footer {
+    text-align: center;
+    color: #bbb;
+    font-size: 11px;
+    padding: 20px 0 40px;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>STRIPE API AUTOMATION SUITE</h1>
+  <div class="subtitle">Test Execution Report</div>
+  <div class="meta">
+    Generated: 06 Mar 2026  22:06 &nbsp;&bull;&nbsp;
+    Framework: PyTest 8.4.2 &nbsp;&bull;&nbsp;
+    Stripe Test-Mode
+  </div>
+</div>
+
+<nav>
+  <a href="#summary">Summary</a>
+  <a href="#environment">Environment</a>
+  <a href="#suites">Suite Breakdown</a>
+  <a href="#details">Detailed Results</a>
+</nav>
+
+<div class="page">
+
+  <!-- ── 1. Summary ── -->
+  <div id="summary" style="padding-top:8px">
+    <div class="cards">
+      <div class="card blue">
+        <div class="val">50</div>
+        <div class="lbl">Total Tests</div>
+      </div>
+      <div class="card green">
+        <div class="val">50</div>
+        <div class="lbl">Passed</div>
+      </div>
+      <div class="card green">
+        <div class="val">0</div>
+        <div class="lbl">Failed</div>
+      </div>
+      <div class="card gray">
+        <div class="val">0</div>
+        <div class="lbl">Skipped</div>
+      </div>
+      <div class="card green">
+        <div class="val">100.0%</div>
+        <div class="lbl">Pass Rate</div>
+      </div>
+      <div class="card gray">
+        <div class="val" style="font-size:20px;padding-top:6px">00:02:34</div>
+        <div class="lbl">Duration</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-row">
+        <span>Overall Pass Rate</span>
+        <strong>100.0%</strong>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:100.0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 2. Environment ── -->
+  <div class="section" id="environment">
+    <h2>2. Environment &amp; Configuration</h2>
+    <table>
+      <thead>
+        <tr><th style="width:220px">Parameter</th><th>Value</th></tr>
+      </thead>
+      <tbody>
+        <tr class=""><td class="param">Python</td><td>3.9.6</td></tr>
+<tr class="shaded"><td class="param">Platform</td><td>macOS-15.6-arm64-arm-64bit</td></tr>
+<tr class=""><td class="param">pytest</td><td>8.4.2</td></tr>
+<tr class="shaded"><td class="param">pluggy</td><td>1.6.0</td></tr>
+<tr class=""><td class="param">metadata</td><td>3.1.1</td></tr>
+<tr class="shaded"><td class="param">html</td><td>4.2.0</td></tr>
+<tr class=""><td class="param">Base URL</td><td>https://api.stripe.com/v1</td></tr>
+<tr class="shaded"><td class="param">Auth Method</td><td>Bearer Token (sk_test_***)</td></tr>
+<tr class=""><td class="param">Stripe Mode</td><td>Test Mode (no real charges)</td></tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 3. Suite Breakdown ── -->
+  <div class="section" id="suites">
+    <h2>3. Results by Test Suite</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Suite</th>
+          <th style="width:100px;text-align:center">Total</th>
+          <th style="width:100px;text-align:center">Pass</th>
+          <th style="width:100px;text-align:center">Fail</th>
+          <th style="width:110px;text-align:center">Pass Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr class="">
+          <td class="param">Customer API</td>
+          <td class="text-center">16</td>
+          <td class="text-center text-green">16</td>
+          <td class="text-center text-green">0</td>
+          <td class="text-center text-green"><strong>100%</strong></td>
+        </tr>
+        <tr class="shaded">
+          <td class="param">PaymentIntent API</td>
+          <td class="text-center">27</td>
+          <td class="text-center text-green">27</td>
+          <td class="text-center text-green">0</td>
+          <td class="text-center text-green"><strong>100%</strong></td>
+        </tr>
+        <tr class="">
+          <td class="param">Negative API</td>
+          <td class="text-center">7</td>
+          <td class="text-center text-green">7</td>
+          <td class="text-center text-green">0</td>
+          <td class="text-center text-green"><strong>100%</strong></td>
+        </tr>
+        <tr class="totals-row">
+          <td>TOTAL</td>
+          <td class="text-center">50</td>
+          <td class="text-center">50</td>
+          <td class="text-center">0</td>
+          <td class="text-center">100%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 4. Detailed Results ── -->
+  <div class="section" id="details">
+    <h2>4. Detailed Test Results</h2>
+    
+        <div class="subsection" id="customer">
+          <h3>4.1 Customer API</h3>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:80px">TC ID</th>
+                <th>Test Name</th>
+                <th style="width:130px;text-align:center">Suite</th>
+                <th style="width:90px;text-align:center">Status</th>
+                <th style="width:100px;text-align:center">Duration</th>
+                <th style="width:240px">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr class="">
+              <td class="tc-id">TC-C01</td>
+              <td>Create Customer Returns 200</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">891 ms</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C02</td>
+              <td>Create Customer Id Starts With Cus</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:03</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-C03</td>
+              <td>Create Customer Schema</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:01</td>
+              <td class="text-muted notes-col">All required fields present</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C04</td>
+              <td>Create Customer Email Format Valid</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">500 ms</td>
+              <td class="text-muted notes-col">Email format validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-C05</td>
+              <td>Create Customer Phone Format Valid</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Phone format validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C06</td>
+              <td>Create Customer Persists Name</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-C07</td>
+              <td>Create Customer Missing Email Still Succeeds</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Email format validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C08</td>
+              <td>Create Customer Invalid Inputs Handled [Payload0-Missing All Fields]</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:04</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-C09</td>
+              <td>Create Customer Invalid Inputs Handled [Payload1-Name Only]</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:05</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C10</td>
+              <td>Create Customer Invalid Inputs Handled [Payload2-Malformed Email]</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:06</td>
+              <td class="text-muted notes-col">Email format validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-C11</td>
+              <td>Fetch Existing Customer Returns 200</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:03</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C12</td>
+              <td>Fetch Customer Correct Id</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:04</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-C13</td>
+              <td>Fetch Customer Correct Email</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">412 ms</td>
+              <td class="text-muted notes-col">Email format validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C14</td>
+              <td>Fetch Customer Schema</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">All required fields present</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-C15</td>
+              <td>Fetch Non Existing Customer Returns Error</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-C16</td>
+              <td>Fetch Malformed Id Returns Error</td>
+              <td class="text-center">Customer</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">792 ms</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <div class="subsection" id="payment">
+          <h3>4.2 PaymentIntent API</h3>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:80px">TC ID</th>
+                <th>Test Name</th>
+                <th style="width:130px;text-align:center">Suite</th>
+                <th style="width:90px;text-align:center">Status</th>
+                <th style="width:100px;text-align:center">Duration</th>
+                <th style="width:240px">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr class="">
+              <td class="tc-id">TC-P01</td>
+              <td>Create Payment Intent Returns 200</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:08</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P02</td>
+              <td>Create Payment Intent Schema</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">All required fields present</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P03</td>
+              <td>Create Payment Intent Initial Status</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:05</td>
+              <td class="text-muted notes-col">Status transition verified</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P04</td>
+              <td>Create Payment Intent Amount Is Integer</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:05</td>
+              <td class="text-muted notes-col">Amount validated correctly</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P05</td>
+              <td>Create Payment Intent Currency Iso3</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">428 ms</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P06</td>
+              <td>Create Payment Intent Preserves Amount</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">408 ms</td>
+              <td class="text-muted notes-col">Amount validated correctly</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P07</td>
+              <td>Create Payment Intent Invalid Currency Returns Error [Xx]</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:05</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P08</td>
+              <td>Create Payment Intent Invalid Currency Returns Error [Usdd]</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:03</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P09</td>
+              <td>Create Payment Intent Invalid Currency Returns Error [123]</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P10</td>
+              <td>Create Payment Intent Invalid Currency Returns Error []</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:01</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P11</td>
+              <td>Confirm With Valid Test Card Succeeds</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P12</td>
+              <td>Confirm Status Transitions</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Status transition verified</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P13</td>
+              <td>Confirm With Decline Card Returns Error</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:04</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P14</td>
+              <td>Confirm With Insufficient Funds Returns Error</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P15</td>
+              <td>Confirm Without Payment Method Returns Error</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">894 ms</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P16</td>
+              <td>Capture Manual Intent Succeeds</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:04</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P17</td>
+              <td>Capture Amount Matches Authorized</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:03</td>
+              <td class="text-muted notes-col">Amount validated correctly</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P18</td>
+              <td>Capture Auto Capture Intent Returns Error</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:06</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P19</td>
+              <td>Capture Amount Greater Than Authorized Returns Error</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:09</td>
+              <td class="text-muted notes-col">Amount validated correctly</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P20</td>
+              <td>Fetch Existing Payment Intent Returns 200</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:07</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P21</td>
+              <td>Fetch Payment Intent Schema</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:05</td>
+              <td class="text-muted notes-col">All required fields present</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P22</td>
+              <td>Fetch Payment Intent Id Matches</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P23</td>
+              <td>Fetch Confirmed Intent Shows Correct Status</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Status transition verified</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P24</td>
+              <td>Fetch Captured Intent Has Amount Received</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:08</td>
+              <td class="text-muted notes-col">Amount validated correctly</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P25</td>
+              <td>Fetch Payment Intent Has Timestamps</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:06</td>
+              <td class="text-muted notes-col">Assertion passed</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-P26</td>
+              <td>Fetch Nonexistent Payment Intent Returns Error</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">342 ms</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-P27</td>
+              <td>Status Transition Created To Confirmed</td>
+              <td class="text-center">PaymentIntent</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:05</td>
+              <td class="text-muted notes-col">Status transition verified</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <div class="subsection" id="negative">
+          <h3>4.3 Negative & Edge Cases</h3>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:80px">TC ID</th>
+                <th>Test Name</th>
+                <th style="width:130px;text-align:center">Suite</th>
+                <th style="width:90px;text-align:center">Status</th>
+                <th style="width:100px;text-align:center">Duration</th>
+                <th style="width:240px">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr class="">
+              <td class="tc-id">TC-N01</td>
+              <td>Fetch Deleted Customer Returns 404</td>
+              <td class="text-center">Negative</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:01</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-N02</td>
+              <td>Create Payment Intent Zero Amount Returns Error</td>
+              <td class="text-center">Negative</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">358 ms</td>
+              <td class="text-muted notes-col">Amount validated correctly</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-N03</td>
+              <td>Create Payment Intent Negative Amount Returns Error</td>
+              <td class="text-center">Negative</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">344 ms</td>
+              <td class="text-muted notes-col">Amount validated correctly</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-N04</td>
+              <td>Confirm Already Succeeded Intent Returns Error</td>
+              <td class="text-center">Negative</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:08</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-N05</td>
+              <td>Decline Card Error Contains Decline Code</td>
+              <td class="text-center">Negative</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="shaded">
+              <td class="tc-id">TC-N06</td>
+              <td>Insufficient Funds Card Returns 4Xx</td>
+              <td class="text-center">Negative</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:02</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr>
+            <tr class="">
+              <td class="tc-id">TC-N07</td>
+              <td>Capture Without Confirm Returns Error</td>
+              <td class="text-center">Negative</td>
+              <td class="text-center"><span class="badge badge-pass">Passed</span></td>
+              <td class="text-center text-muted">00:00:01</td>
+              <td class="text-muted notes-col">Error response validated</td>
+            </tr></tbody>
+          </table>
+        </div>
+  </div>
+
+
+</div>
+
+<footer>
+  Stripe API Automation Suite &nbsp;&bull;&nbsp; Test Execution Report &nbsp;&bull;&nbsp; Generated 06 Mar 2026  22:06
+</footer>
+
+</body>
+</html>
