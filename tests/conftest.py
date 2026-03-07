@@ -6,6 +6,10 @@ network round-trips and API credit consumption.
 import sys
 import os
 import pytest
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Ensure project root is on the path regardless of how pytest is invoked
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
